@@ -14,6 +14,9 @@ include device/google/sdv/sdv_core_base/sepolicy/samples/board_sepolicy.mk
 # policy, as device/google/sdv_display_safety/sdv_harry_common.mk wires it). Before the
 # product's own folder: that one adds to vendor_harplatform (vendor_harplatform.te).
 BOARD_VENDOR_SEPOLICY_DIRS += packages/services/display_safety/service/product/sepolicy
+# The platform's Power HAL (everyware.mk): the label of the service and the rights of its domain.
+# Its clients are named in the product's own folder (hal_client_domain in vendor_harplatform.te).
+BOARD_VENDOR_SEPOLICY_DIRS += vendor/sdv-everyware/everyware/power/sepolicy
 
 BOARD_VENDOR_SEPOLICY_DIRS += device/rb3/sdv_media_db845c/sepolicy/vendor
 
