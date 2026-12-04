@@ -15,9 +15,9 @@ board, no hypervisor, no second machine.
 | Device identity and service discovery for one device | Google's test DICE files, `vvmconfig.example`, the trust store as files | `BoardConfig.mk`, `ethernet/ethernet_sd_mesh_local.sh` |
 | Network: Wi-Fi, DHCP, names | `wpa_supplicant`, AOSP's `dhcpclient`, `vendor/sdv-everyware/dnsproxyd` | `net/net_bringup.sh` |
 | Time | `vendor/sdv-everyware/third_party/chrony` | started after the RTC |
-| CPU speed for the apps: the platform's Power HAL | `vendor/sdv-everyware/everyware/power` | from `everyware.mk`, in place of the example service that Linaro's product names; its policy from `everyware/power/sepolicy` (`BoardConfig.mk`), its clients in `sepolicy/vendor` |
+| CPU speed for the apps: the platform's Power HAL | `vendor/sdv-everyware/everyware/power` | from `everyware.mk`, in place of the example service that Linaro's product names; its policy from `everyware/power/sepolicy` (`BoardConfig.mk`), its clients in `sepolicy/product` |
 | The house's services: weather, news, Wi-Fi, Matter, the dashboard bridge | `vendor/sdv-everyware/everyware/product/everyware.mk` | inherited: one APEX each in `/product`; the domains of the Wi-Fi and Matter bundles in `sepolicy/` |
-| The smart home panel | `packages/services/display_safety/utils/smarthome-app` | the vendor APEX `com.everyware.smarthome`, started by its own init script; it runs in HAR's domain (`BoardConfig.mk`) |
+| The smart home panel | `packages/services/display_safety/utils/smarthome-app` | the product APEX `com.everyware.smarthome`, started by its own init script; it runs in HAR's domain `harplatform` (Google's product policy, wired in `sdv_media_db845c.mk`), with the panel's own rules in `sepolicy/product` |
 
 The product lives under `device/rb3/` so that no `AndroidProducts.mk` of Google or Linaro
 is edited: the build picks up every `device/*/AndroidProducts.mk`.
