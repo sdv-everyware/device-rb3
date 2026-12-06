@@ -4,7 +4,7 @@
 
 $(call inherit-product, $(SRC_TARGET_DIR)/product/core_64_bit_only.mk)
 
-# as sdv_core_arm64.mk; the core base errors without them
+# as aosp_cf_arm64_sdv_core.mk; the core base errors without them
 SDV_VM_LEVEL_PERMISSIONS_MODULE := com.oem.sdv.authz.allow_all.core
 SDV_SOMEIP_BROKER_CONFIG := broker_config.json
 PRODUCT_SYSTEM_PROPERTIES += ro.sdv.someip.broker_config=/system/etc/someip/broker_config.json
@@ -14,10 +14,6 @@ SDV_VEHICLE_POWER_STATE_MANAGER_MODULE := vepsm
 SDV_DIAGNOSTICS_AGENT_MODULE := sdv_diagnostics_agent
 
 include device/google/sdv/sdv_core_base/sdv_core_base.mk
-
-# The screen link between the panel (vendor) and the dashboard bundle (product): VINTF checks a
-# vendor HAL against a framework matrix, and its client lives on /product.
-DEVICE_PRODUCT_COMPATIBILITY_MATRIX_FILE += device/rb3/sdv_media_db845c/vintf/product_compatibility_matrix.xml
 
 # the core base sets ro.soc.* for a VM, db845c/device.mk sets the real chip: a property once only
 PRODUCT_VENDOR_PROPERTIES := $(filter-out ro.soc.manufacturer=% ro.soc.model=%,$(PRODUCT_VENDOR_PROPERTIES))
@@ -29,7 +25,7 @@ PRODUCT_COPY_FILES += \
     device/linaro/dragonboard/ueventd.common.rc:$(TARGET_COPY_OUT_VENDOR)/etc/sdv_core_ueventd/ueventd.db845c.rc
 
 PRODUCT_COPY_FILES += \
-    device/google/sdv/sdv_core_arm64/sdv_product_native_services_names:$(TARGET_COPY_OUT_PRODUCT)/etc/sdv_native_services_names
+    device/google/sdv/aosp_cf_arm64_sdv_core/sdv_product_native_services_names:$(TARGET_COPY_OUT_PRODUCT)/etc/sdv_native_services_names
 
 PRODUCT_NAME := sdv_media_db845c
 PRODUCT_DEVICE := sdv_media_db845c
@@ -175,16 +171,21 @@ SYSTEM_EXT_PRIVATE_SEPOLICY_DIRS += device/rb3/sdv_media_db845c/sepolicy/system_
 # APEX; with it come three car samples (HVAC, seats, an HMI) that start only in a test group.
 PRODUCT_PACKAGES += com.android.sdv.sample.user_preferences
 
-# the panel: a vendor APEX with its harry app, started by its own init script (smarthome-app's
-# apex/). The app keeps HAR's domain vendor_harplatform (BoardConfig.mk), and the bundles bind
-# TCP sockets (the dashboard's gRPC): HAR's own policy, as harry_apex/product.mk wires it
+# the panel: a product APEX with its harry app, started by its own init script (smarthome-app's
+# apex/), beside HAR's renderer as Google's sample does it. The app runs in HAR's domain
+# harplatform (Google's product policy, as sample_harry.mk wires it, without Google's harry
+# APEX); sepolicy/product adds the panel's data directory, its camera and game, the Power HAL and
+# the panel's switches. The bundles bind TCP sockets (the dashboard's gRPC): HAR's own policy.
 PRODUCT_PACKAGES += com.everyware.smarthome
-SYSTEM_EXT_PUBLIC_SEPOLICY_DIRS += packages/services/display_safety/service/product/har_sdv_service_bundle_apex/lifecycle/sepolicy/public
-SYSTEM_EXT_PRIVATE_SEPOLICY_DIRS += packages/services/display_safety/service/product/har_sdv_service_bundle_apex/lifecycle/sepolicy
+PRODUCT_PRIVATE_SEPOLICY_DIRS += \
+    device/google/sdv/sdv_media_base/har_sample/sepolicy/product \
+    device/rb3/sdv_media_db845c/sepolicy/product
+SYSTEM_EXT_PUBLIC_SEPOLICY_DIRS += device/google/sdv/sdv_media_base/har/sepolicy/system_ext/public
+SYSTEM_EXT_PRIVATE_SEPOLICY_DIRS += device/google/sdv/sdv_media_base/har/sepolicy/system_ext/private
 
 # the panel's camera (packages/services/display_safety/utils/camera-app): camera_app and its
-# service, started when the panel runs (init.sdv_media.rc imports /vendor/etc/init/everyware), in
-# its domain everyware_camera (sepolicy/vendor). A checkout without the camera-app repository has
+# service, started when the panel runs (init.sdv_media.rc imports /product/etc/init/everyware), in
+# its domain everyware_camera (sepolicy/product). A checkout without the camera-app repository has
 # no camera.
 $(call inherit-product-if-exists, packages/services/display_safety/utils/camera-app/product/camera.mk)
 
@@ -194,11 +195,3 @@ $(call inherit-product-if-exists, packages/services/display_safety/utils/camera-
 # the panel shows its game button. A checkout without the doom-app repository has no game,
 # whatever the flag says.
 $(call inherit-product-if-exists, packages/services/display_safety/utils/doom-app/product/doom.mk)
-
-# adb remount on a userdebug build: the tools of the overlay on /data (android-17.0.0_r1's
-# sdv_core_base does not ship them yet). Without them a bundle can only reach the board by
-# flashing; with them deploy-bundle-rb3.sh writes /product and /vendor between flashes.
-PRODUCT_PACKAGES_DEBUG += \
-    remount \
-    overlay_remounter \
-    gsid

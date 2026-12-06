@@ -108,6 +108,10 @@ LOCAL_MODULE_SUFFIX := .so
 LOCAL_MULTILIB := both
 include $(BUILD_PREBUILT)
 
+# Vulkan (Turnip): external/mesa3d builds vulkan.freedreno from source since android-17.0.0_r2,
+# outside a namespace, so a second module of that name stops the build; the package's driver
+# only where the tree has none (Soong's modules are read before this file)
+ifeq ($(ALL_MODULES.vulkan.freedreno.PATH),)
 include $(CLEAR_VARS)
 LOCAL_MODULE := vulkan.freedreno
 LOCAL_MODULE_RELATIVE_PATH := hw
@@ -125,6 +129,7 @@ LOCAL_CHECK_ELF_FILES := false
 LOCAL_MODULE_SUFFIX := .so
 LOCAL_MULTILIB := both
 include $(BUILD_PREBUILT)
+endif
 
 endif
 endif
